@@ -1,0 +1,147 @@
+import cosas.*
+import camion.*
+
+describe "Comportamiento de las cosas" {
+	
+	test "Knight Rider - propiedades básicas" {
+		assert.equals(500, knightRider.peso())
+		assert.equals(10, knightRider.nivelPeligrosidad())
+		assert.equals(1, knightRider.bultos())
+	}
+	
+	test "Arena a granel - propiedades y accidente" {
+		arenaAGranel.peso(100)
+		assert.equals(100, arenaAGranel.peso())
+		assert.equals(1, arenaAGranel.nivelPeligrosidad())
+		assert.equals(1, arenaAGranel.bultos())
+		
+		// Al sufrir accidente agrega 20 kg
+		arenaAGranel.sufrirAccidente()
+		assert.equals(120, arenaAGranel.peso())
+	}
+	
+	test "Bumblebee - transformaciones" {
+		// Modo auto (por defecto)
+		bumblebee.esRobot(false)
+		assert.equals(800, bumblebee.peso())
+		assert.equals(15, bumblebee.nivelPeligrosidad())
+		assert.equals(2, bumblebee.bultos())
+		
+		// Modo robot
+		bumblebee.esRobot(true)
+		assert.equals(800, bumblebee.peso())
+		assert.equals(30, bumblebee.nivelPeligrosidad())
+		assert.equals(2, bumblebee.bultos())
+		
+		// Al sufrir accidente cambia de modo
+		bumblebee.sufrirAccidente()
+		assert.equals(15, bumblebee.nivelPeligrosidad()) // volvió a auto
+	}
+	
+	test "Paquete de ladrillos - bultos según cantidad" {
+		// Hasta 100 ladrillos: 1 bulto
+		paqueteDeLadrillos.cantidad(50)
+		assert.equals(100, paqueteDeLadrillos.peso())
+		assert.equals(2, paqueteDeLadrillos.nivelPeligrosidad())
+		assert.equals(1, paqueteDeLadrillos.bultos())
+		
+		// De 101 a 300 ladrillos: 2 bultos
+		paqueteDeLadrillos.cantidad(150)
+		assert.equals(300, paqueteDeLadrillos.peso())
+		assert.equals(2, paqueteDeLadrillos.bultos())
+		
+		// 301 o más ladrillos: 3 bultos
+		paqueteDeLadrillos.cantidad(350)
+		assert.equals(700, paqueteDeLadrillos.peso())
+		assert.equals(3, paqueteDeLadrillos.bultos())
+		
+		// Al sufrir accidente pierde 12 ladrillos
+		paqueteDeLadrillos.sufrirAccidente()
+		assert.equals(338, paqueteDeLadrillos.cantidad())
+		
+		// Si tiene menos de 12, queda en 0
+		paqueteDeLadrillos.cantidad(10)
+		paqueteDeLadrillos.sufrirAccidente()
+		assert.equals(0, paqueteDeLadrillos.cantidad())
+	}
+	
+	test "Batería antiaérea - con y sin misiles" {
+		// Sin misiles
+		bateriaAntiaerea.tieneMisiles(false)
+		assert.equals(200, bateriaAntiaerea.peso())
+		assert.equals(0, bateriaAntiaerea.nivelPeligrosidad())
+		assert.equals(1, bateriaAntiaerea.bultos())
+		
+		// Con misiles
+		bateriaAntiaerea.tieneMisiles(true)
+		assert.equals(300, bateriaAntiaerea.peso())
+		assert.equals(100, bateriaAntiaerea.nivelPeligrosidad())
+		assert.equals(2, bateriaAntiaerea.bultos())
+		
+		// Al sufrir accidente descarga misiles
+		bateriaAntiaerea.sufrirAccidente()
+		assert.notThat(bateriaAntiaerea.tieneMisiles())
+	}
+	
+	test "Residuos radiactivos - propiedades y accidente" {
+		residuosRadiactivos.peso(100)
+		assert.equals(100, residuosRadiactivos.peso())
+		assert.equals(200, residuosRadiactivos.nivelPeligrosidad())
+		assert.equals(1, residuosRadiactivos.bultos())
+		
+		// Al sufrir accidente agrega 15 kg
+		residuosRadiactivos.sufrirAccidente()
+		assert.equals(115, residuosRadiactivos.peso())
+	}
+	
+	test "Contenedor portuario - vacío" {
+		contenedorPortuario.cosas().clear()
+		assert.equals(100, contenedorPortuario.peso())
+		assert.equals(0, contenedorPortuario.nivelPeligrosidad())
+		assert.equals(1, contenedorPortuario.bultos())
+	}
+	
+	test "Contenedor portuario - con Knight Rider y 50 kg de arena" {
+		contenedorPortuario.cosas().clear()
+		arenaAGranel.peso(50)
+		contenedorPortuario.agregar(knightRider)
+		contenedorPortuario.agregar(arenaAGranel)
+		
+		assert.equals(650, contenedorPortuario.peso())
+		assert.equals(10, contenedorPortuario.nivelPeligrosidad())
+		// 1 + (1 Knight + 1 arena) = 3
+		assert.equals(3, contenedorPortuario.bultos())
+	}
+	
+	test "Contenedor portuario - propaga accidente a contenido" {
+		contenedorPortuario.cosas().clear()
+		bumblebee.esRobot(false)
+		arenaAGranel.peso(50)
+		contenedorPortuario.agregar(bumblebee)
+		contenedorPortuario.agregar(arenaAGranel)
+		
+		// Al sufrir accidente, Bumblebee cambia de modo y arena gana 20 kg
+		contenedorPortuario.sufrirAccidente()
+		
+		assert.that(bumblebee.esRobot())
+		assert.equals(70, arenaAGranel.peso())
+	}
+	
+	test "Embalaje de seguridad - envolviendo Knight Rider" {
+		embalajeDeSeguridad.cosaEnvuelta(knightRider)
+		
+		assert.equals(500, embalajeDeSeguridad.peso())
+		assert.equals(5, embalajeDeSeguridad.nivelPeligrosidad())
+		assert.equals(2, embalajeDeSeguridad.bultos())
+	}
+	
+	test "Embalaje de seguridad - envolviendo Bumblebee en modo auto" {
+		bumblebee.esRobot(false)
+		embalajeDeSeguridad.cosaEnvuelta(bumblebee)
+		
+		assert.equals(800, embalajeDeSeguridad.peso())
+		assert.equals(7.5, embalajeDeSeguridad.nivelPeligrosidad())
+		assert.equals(2, embalajeDeSeguridad.bultos())
+	}
+}
+
