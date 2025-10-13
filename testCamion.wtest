@@ -1,0 +1,477 @@
+import camion.*
+import cosas.*
+import almacen.*
+
+describe "Camión de transporte" {
+	
+	// Carga y descarga
+	test "Cargar y descargar - Ejemplo del README" {
+		// A un camión descargado se le carga Bumblebee
+		camion.cargar(bumblebee)
+		// Asegurarse que en las cosas cargadas sólo esté Bumblebee
+		assert.equals(#{bumblebee}, camion.cosas())
+		
+		// Cargar ahora a Knight Rider
+		camion.cargar(knightRider)
+		// Asegurarse que las cosas cargadas son Bumblebee y Knight Rider
+		assert.equals(#{bumblebee, knightRider}, camion.cosas())
+		
+		// Descargar a Bumblebee
+		camion.descargar(bumblebee)
+		// Asegurarse que en las cosas cargadas sólo esté Knight Rider
+		assert.equals(#{knightRider}, camion.cosas())
+		
+		// Intentar cargar a Knight Rider, no se puede porque ya está cargado
+		assert.throwsException({ camion.cargar(knightRider) })
+		
+		// Intentar descargar a Bumblebee, no se puede porque no estaba cargado
+		assert.throwsException({ camion.descargar(bumblebee) })
+	}
+	
+	// Todo peso par
+	test "Todo peso par - Para camión con Bumblebee y 50 kg de arena todo peso es par" {
+		arenaAGranel.peso(50)
+		camion.cargar(bumblebee)
+		camion.cargar(arenaAGranel)
+		
+		assert.that(camion.todoPesoPar())
+	}
+	
+	test "Todo peso par - Con 51 kg de arena no es par" {
+		arenaAGranel.peso(51)
+		camion.cargar(bumblebee)
+		camion.cargar(arenaAGranel)
+		
+		assert.notThat(camion.todoPesoPar())
+	}
+	
+	// Hay alguno que pesa
+	test "Hay alguno que pesa - Ejemplo del README" {
+		arenaAGranel.peso(50)
+		camion.cargar(bumblebee)
+		camion.cargar(arenaAGranel)
+		
+		// Si se pregunta si hay algo que pesa 50 debe contestar que sí
+		assert.that(camion.hayAlgunoQuePesa(50))
+		// Si se pregunta si hay algo que pesa 800 debe contestar que sí
+		assert.that(camion.hayAlgunoQuePesa(800))
+		// Si se pregunta si hay algo que pesa 500 debe contestar que no
+		assert.notThat(camion.hayAlgunoQuePesa(500))
+	}
+	
+	// Peso total y exceso
+	test "Peso total - Camión con Bumblebee y 300 ladrillos pesa 2400" {
+		paqueteDeLadrillos.cantidad(300)
+		camion.cargar(bumblebee)
+		camion.cargar(paqueteDeLadrillos)
+		
+		assert.equals(2400, camion.pesoTotal())
+		assert.notThat(camion.excedidoDePeso())
+	}
+	
+	test "Peso total - Camión con Bumblebee y 400 ladrillos pesa 2600 y está excedido" {
+		paqueteDeLadrillos.cantidad(400)
+		camion.cargar(bumblebee)
+		camion.cargar(paqueteDeLadrillos)
+		
+		assert.equals(2600, camion.pesoTotal())
+		assert.that(camion.excedidoDePeso())
+	}
+	
+	// El de nivel
+	test "El de nivel - Ejemplo del README" {
+		bumblebee.esRobot(false) // modo auto
+		bateriaAntiaerea.tieneMisiles(false)
+		residuosRadiactivos.peso(100)
+		
+		camion.cargar(bumblebee)
+		camion.cargar(bateriaAntiaerea)
+		camion.cargar(residuosRadiactivos)
+		
+		// Si se pide algo de nivel 0 debe encontrar a la batería antiaérea
+		assert.equals(bateriaAntiaerea, camion.elDeNivel(0))
+		// Si se pide algo de nivel 15 debe encontrar a Bumblebee
+		assert.equals(bumblebee, camion.elDeNivel(15))
+		// Si se pide algo de nivel 200 debe encontrar a los residuos
+		assert.equals(residuosRadiactivos, camion.elDeNivel(200))
+	}
+	
+	test "El de nivel - Rompe cuando no encuentra" {
+		bumblebee.esRobot(false) // modo auto
+		camion.cargar(bumblebee)
+		
+		// Si se pide algo de nivel 30 debe romper, porque no se encuentra nada
+		assert.throwsException({ camion.elDeNivel(30) })
+	}
+	
+	test "El de nivel - Bumblebee robot y batería con misiles" {
+		bumblebee.esRobot(true) // modo robot
+		bateriaAntiaerea.tieneMisiles(true)
+		residuosRadiactivos.peso(100)
+		
+		camion.cargar(bumblebee)
+		camion.cargar(bateriaAntiaerea)
+		camion.cargar(residuosRadiactivos)
+		
+		// Si se pide algo de 30, entonces encuentra a Bumblebee
+		assert.equals(bumblebee, camion.elDeNivel(30))
+		// Si se pide algo de peligrosidad 100 entonces encuentra a la batería
+		assert.equals(bateriaAntiaerea, camion.elDeNivel(100))
+	}
+	
+	// Cosas peligrosas
+	test "Cosas peligrosas - Ejemplo del README" {
+		bateriaAntiaerea.tieneMisiles(true)
+		camion.cargar(knightRider)
+		camion.cargar(bateriaAntiaerea)
+		
+		// En las cosas más peligrosas de 15 sólo está la batería antiaérea
+		assert.equals(#{bateriaAntiaerea}, camion.objetosQueSuperanPeligrosidad(15))
+		// En las cosas más peligrosas que Bumblebee sólo está la batería
+		assert.equals(#{bateriaAntiaerea}, camion.objetosMasPeligrososQue(bumblebee))
+		// Las cosas que superan 2 de peligrosidad son Knight Rider y la batería
+		assert.equals(#{knightRider, bateriaAntiaerea}, camion.objetosQueSuperanPeligrosidad(2))
+		// Las cosas más peligrosas que el paquete de ladrillos son Knight Rider y la batería
+		assert.equals(#{knightRider, bateriaAntiaerea}, camion.objetosMasPeligrososQue(paqueteDeLadrillos))
+		// No hay cosas más peligrosas que 200
+		assert.equals(#{}, camion.objetosQueSuperanPeligrosidad(200))
+		// No hay nada más peligroso que los residuos radiactivos
+		assert.equals(#{}, camion.objetosMasPeligrososQue(residuosRadiactivos))
+	}
+	
+	// Puede circular en ruta
+	test "Puede circular - Camión con Bumblebee auto y 300 ladrillos puede circular en ruta nivel 20" {
+		bumblebee.esRobot(false)
+		paqueteDeLadrillos.cantidad(300)
+		camion.cargar(bumblebee)
+		camion.cargar(paqueteDeLadrillos)
+		
+		assert.that(camion.puedeCircularEnRuta(20))
+	}
+	
+	test "No puede circular - Camión con 400 ladrillos y Bumblebee auto excedido de peso" {
+		bumblebee.esRobot(false)
+		paqueteDeLadrillos.cantidad(400)
+		camion.cargar(bumblebee)
+		camion.cargar(paqueteDeLadrillos)
+		
+		assert.notThat(camion.puedeCircularEnRuta(20))
+	}
+	
+	test "No puede circular - Camión con 300 ladrillos y Bumblebee robot supera nivel 20" {
+		bumblebee.esRobot(true)
+		paqueteDeLadrillos.cantidad(300)
+		camion.cargar(bumblebee)
+		camion.cargar(paqueteDeLadrillos)
+		
+		assert.notThat(camion.puedeCircularEnRuta(20))
+	}
+	
+	// Tiene algo que pesa entre
+	test "Tiene algo que pesa entre - Ejemplo del README" {
+		paqueteDeLadrillos.cantidad(300)
+		camion.cargar(bumblebee)
+		camion.cargar(paqueteDeLadrillos)
+		
+		// Tiene algo que pesa entre 5 y 700
+		assert.that(camion.tieneAlgoQuePesaEntre(5, 700))
+		// Tiene algo que pesa entre 5 y 1000
+		assert.that(camion.tieneAlgoQuePesaEntre(5, 1000))
+		// No tiene algo que pese entre 900 y 1000
+		assert.notThat(camion.tieneAlgoQuePesaEntre(900, 1000))
+	}
+	
+	// Cosa más pesada
+	test "Cosa más pesada - Para camión con Bumblebee y 300 ladrillos, la cosa más pesada es Bumblebee" {
+		paqueteDeLadrillos.cantidad(300)
+		camion.cargar(bumblebee)
+		camion.cargar(paqueteDeLadrillos)
+		
+		assert.equals(bumblebee, camion.cosaMasPesada())
+	}
+	
+	// Pesos
+	test "Pesos - Para camión con Bumblebee y 300 ladrillos" {
+		paqueteDeLadrillos.cantidad(300)
+		camion.cargar(bumblebee)
+		camion.cargar(paqueteDeLadrillos)
+		
+		assert.that(camion.pesos().contains(800))
+		assert.that(camion.pesos().contains(600))
+	}
+	
+	// Total bultos - Caso 1 del README
+	test "Total bultos - Caso 1: contenedor con Knight y Bumblebee, embalaje con residuos, arena, 50 ladrillos, batería descargada = 9 bultos" {
+		// El contenedor portuario con Knight Rider y Bumblebee
+		contenedorPortuario.cosas().clear()
+		contenedorPortuario.agregar(knightRider)
+		contenedorPortuario.agregar(bumblebee)
+		
+		// El embalaje de seguridad envolviendo los residuos radiactivos
+		residuosRadiactivos.peso(100)
+		embalajeDeSeguridad.cosaEnvuelta(residuosRadiactivos)
+		
+		// Arena a granel
+		arenaAGranel.peso(100)
+		
+		// Un paquete de 50 ladrillos
+		paqueteDeLadrillos.cantidad(50)
+		
+		// La batería antiaérea descargada
+		bateriaAntiaerea.tieneMisiles(false)
+		
+		camion.cargar(contenedorPortuario)
+		camion.cargar(embalajeDeSeguridad)
+		camion.cargar(arenaAGranel)
+		camion.cargar(paqueteDeLadrillos)
+		camion.cargar(bateriaAntiaerea)
+		
+		// Contenedor: 1 + (1 Knight + 2 Bumblebee) = 4
+		// Embalaje: 2
+		// Arena: 1
+		// Ladrillos 50: 1
+		// Batería descargada: 1
+		// Total: 9
+		assert.equals(9, camion.totalBultos())
+	}
+	
+	// Total bultos - Caso 2 del README
+	test "Total bultos - Caso 2: 150 ladrillos, batería cargada, contenedor vacío = 5 bultos" {
+		contenedorPortuario.cosas().clear()
+		paqueteDeLadrillos.cantidad(150)
+		bateriaAntiaerea.tieneMisiles(true)
+		
+		camion.cargar(paqueteDeLadrillos)
+		camion.cargar(bateriaAntiaerea)
+		camion.cargar(contenedorPortuario)
+		
+		// Ladrillos 150: 2
+		// Batería cargada: 2
+		// Contenedor vacío: 1
+		// Total: 5
+		assert.equals(5, camion.totalBultos())
+	}
+	
+	// Total bultos - Caso 3 del README
+	test "Total bultos - Caso 3: 350 ladrillos, arena = 4 bultos" {
+		paqueteDeLadrillos.cantidad(350)
+		arenaAGranel.peso(100)
+		
+		camion.cargar(paqueteDeLadrillos)
+		camion.cargar(arenaAGranel)
+		
+		// Ladrillos 350: 3
+		// Arena: 1
+		// Total: 4
+		assert.equals(4, camion.totalBultos())
+	}
+	
+	// Accidente - Caso 1 del README
+	test "Accidente - Caso 1" {
+		// El contenedor portuario con Knight Rider y Bumblebee en modo auto
+		contenedorPortuario.cosas().clear()
+		bumblebee.esRobot(false)
+		contenedorPortuario.agregar(knightRider)
+		contenedorPortuario.agregar(bumblebee)
+		
+		// El embalaje de seguridad envolviendo 30 kg de residuos radiactivos
+		residuosRadiactivos.peso(30)
+		embalajeDeSeguridad.cosaEnvuelta(residuosRadiactivos)
+		
+		// 50 kg de arena a granel
+		arenaAGranel.peso(50)
+		
+		// Un paquete de 100 ladrillos
+		paqueteDeLadrillos.cantidad(100)
+		
+		// La batería antiaérea cargada
+		bateriaAntiaerea.tieneMisiles(true)
+		
+		camion.cargar(contenedorPortuario)
+		camion.cargar(embalajeDeSeguridad)
+		camion.cargar(arenaAGranel)
+		camion.cargar(paqueteDeLadrillos)
+		camion.cargar(bateriaAntiaerea)
+		
+		// Al producirse un accidente
+		camion.sufrirAccidente()
+		
+		// Bumblebee queda en modo robot
+		assert.that(bumblebee.esRobot())
+		// Residuos radiactivos quedan con 30 kg de peso (no cambian porque embalaje no hace nada)
+		// pero el embalaje no propaga el accidente, así que residuos quedan en 30
+		assert.equals(30, residuosRadiactivos.peso())
+		// La arena queda con 70 kg
+		assert.equals(70, arenaAGranel.peso())
+		// El paquete de ladrillos queda con 88 ladrillos
+		assert.equals(88, paqueteDeLadrillos.cantidad())
+		// La batería antiaérea queda descargada
+		assert.notThat(bateriaAntiaerea.tieneMisiles())
+	}
+	
+	// Accidente - Caso 2 del README
+	test "Accidente - Caso 2" {
+		// Bumblebee en modo robot
+		bumblebee.esRobot(true)
+		
+		// 30 kg de residuos radiactivos
+		residuosRadiactivos.peso(30)
+		
+		// Un paquete de 10 ladrillos
+		paqueteDeLadrillos.cantidad(10)
+		
+		// La batería antiaérea descargada
+		bateriaAntiaerea.tieneMisiles(false)
+		
+		camion.cargar(bumblebee)
+		camion.cargar(residuosRadiactivos)
+		camion.cargar(paqueteDeLadrillos)
+		camion.cargar(bateriaAntiaerea)
+		
+		// Al producirse un accidente
+		camion.sufrirAccidente()
+		
+		// Bumblebee queda en modo auto
+		assert.notThat(bumblebee.esRobot())
+		// Residuos radiactivos quedan con 45 kg de peso
+		assert.equals(45, residuosRadiactivos.peso())
+		// El paquete de ladrillos queda con 0 ladrillos
+		assert.equals(0, paqueteDeLadrillos.cantidad())
+		// La batería antiaérea queda descargada
+		assert.notThat(bateriaAntiaerea.tieneMisiles())
+	}
+	
+	// Transporte - Caso: ruta 9 exitoso
+	test "Transporte - Ruta 9 exitoso" {
+		// Almacén tiene Knight Rider y residuos radiactivos
+		almacen.cosas().clear()
+		knightRider.sufrirAccidente() // reset state
+		residuosRadiactivos.peso(100)
+		almacen.recibir(#{knightRider, residuosRadiactivos})
+		
+		// Camión tiene Bumblebee en modo auto y arena a granel con 50 kg
+		camion.cosas().clear()
+		bumblebee.esRobot(false)
+		arenaAGranel.peso(50)
+		camion.cargar(bumblebee)
+		camion.cargar(arenaAGranel)
+		
+		// El camión puede transportar sin problemas por la ruta 9 hacia el almacén
+		camion.transportar(almacen, rutaNueve)
+		
+		// En el almacén quedan Knight Rider, residuos radiactivos, Bumblebee y arena a granel
+		assert.that(almacen.cosas().contains(knightRider))
+		assert.that(almacen.cosas().contains(residuosRadiactivos))
+		assert.that(almacen.cosas().contains(bumblebee))
+		assert.that(almacen.cosas().contains(arenaAGranel))
+		
+		// El camión queda vacío
+		assert.that(camion.cosas().isEmpty())
+	}
+	
+	// Transporte - Caso: ruta 9 fallido por peligrosidad
+	test "Transporte - Ruta 9 fallido por peligrosidad" {
+		// Almacén tiene Knight Rider y residuos radiactivos
+		almacen.cosas().clear()
+		residuosRadiactivos.peso(100)
+		almacen.recibir(#{knightRider, residuosRadiactivos})
+		
+		// Camión tiene Bumblebee en modo robot y arena a granel con 50 kg
+		camion.cosas().clear()
+		bumblebee.esRobot(true) // modo robot
+		arenaAGranel.peso(50)
+		camion.cargar(bumblebee)
+		camion.cargar(arenaAGranel)
+		
+		// El camión no puede transportar por la ruta 9
+		assert.throwsException({ camion.transportar(almacen, rutaNueve) })
+		
+		// En el almacén quedan solo Knight Rider y residuos radiactivos
+		assert.equals(2, almacen.cosas().size())
+		
+		// En el camión quedan Bumblebee y arena a granel
+		assert.equals(#{bumblebee, arenaAGranel}, camion.cosas())
+	}
+	
+	// Transporte - Caso: ruta 9 fallido por exceso de peso
+	test "Transporte - Ruta 9 fallido por exceso de peso" {
+		// Almacén tiene Knight Rider y residuos radiactivos
+		almacen.cosas().clear()
+		residuosRadiactivos.peso(100)
+		almacen.recibir(#{knightRider, residuosRadiactivos})
+		
+		// Camión tiene Bumblebee en modo auto y arena a granel con 2000 kg
+		camion.cosas().clear()
+		bumblebee.esRobot(false)
+		arenaAGranel.peso(2000)
+		camion.cargar(bumblebee)
+		camion.cargar(arenaAGranel)
+		
+		// El camión no puede transportar por la ruta 9
+		assert.throwsException({ camion.transportar(almacen, rutaNueve) })
+		
+		// En el almacén quedan solo Knight Rider y residuos radiactivos
+		assert.equals(2, almacen.cosas().size())
+		
+		// En el camión quedan Bumblebee y arena a granel
+		assert.equals(#{bumblebee, arenaAGranel}, camion.cosas())
+	}
+	
+	// Transporte - Caso: caminos vecinales exitoso
+	test "Transporte - Caminos vecinales exitoso" {
+		// Configurar los caminos vecinales con un máximo de 2000 kg de soporte
+		caminosVecinales.pesoMaximo(2000)
+		
+		// Almacén tiene Knight Rider y residuos radiactivos
+		almacen.cosas().clear()
+		residuosRadiactivos.peso(100)
+		almacen.recibir(#{knightRider, residuosRadiactivos})
+		
+		// Camión tiene Bumblebee en modo auto y arena a granel con 50 kg
+		camion.cosas().clear()
+		bumblebee.esRobot(false)
+		arenaAGranel.peso(50)
+		camion.cargar(bumblebee)
+		camion.cargar(arenaAGranel)
+		
+		// El camión puede transportar sin problemas por los caminos vecinales hacia el almacén
+		camion.transportar(almacen, caminosVecinales)
+		
+		// En el almacén quedan Knight Rider, residuos radiactivos, Bumblebee y arena a granel
+		assert.that(almacen.cosas().contains(knightRider))
+		assert.that(almacen.cosas().contains(residuosRadiactivos))
+		assert.that(almacen.cosas().contains(bumblebee))
+		assert.that(almacen.cosas().contains(arenaAGranel))
+		
+		// El camión queda vacío
+		assert.that(camion.cosas().isEmpty())
+	}
+	
+	// Transporte - Caso: caminos vecinales fallido
+	test "Transporte - Caminos vecinales fallido" {
+		// Configurar los caminos vecinales con un máximo de 300 kg de soporte
+		caminosVecinales.pesoMaximo(300)
+		
+		// Almacén tiene Knight Rider y residuos radiactivos
+		almacen.cosas().clear()
+		residuosRadiactivos.peso(100)
+		almacen.recibir(#{knightRider, residuosRadiactivos})
+		
+		// Camión tiene Bumblebee en modo auto y arena a granel con 50 kg
+		camion.cosas().clear()
+		bumblebee.esRobot(false)
+		arenaAGranel.peso(50)
+		camion.cargar(bumblebee)
+		camion.cargar(arenaAGranel)
+		
+		// El camión no puede transportar por los caminos vecinales
+		assert.throwsException({ camion.transportar(almacen, caminosVecinales) })
+		
+		// En el almacén quedan solo Knight Rider y residuos radiactivos
+		assert.equals(2, almacen.cosas().size())
+		
+		// En el camión quedan Bumblebee y arena a granel
+		assert.equals(#{bumblebee, arenaAGranel}, camion.cosas())
+	}
+}
+
